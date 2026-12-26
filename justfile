@@ -253,7 +253,7 @@ serve-metrics port="4401":
 # Refresh release inputs, offer to wait for CI and Nightly, and verify local builds before bumping
 bump part:
     uv run python -m scripts.prepare_release
-    uv run --refresh https://raw.githubusercontent.com/JacksonFergusonDev/ci-cd-release-infrastructure/refs/heads/main/scripts/release.py {{ part }}
+    uv run https://raw.githubusercontent.com/JacksonFergusonDev/ci-cd-release-infrastructure/f343ede6fbd788dc56732d08c01428561d82d012/scripts/release.py {{ part }}
 
 # Drop into an empty isolated macOS sandbox shell
 sandbox *args: (_sandbox "empty" args)
