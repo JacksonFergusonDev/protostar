@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [{ name = "Jackson Ferguson", email = "jackson.ferguson0@gmail.com" }]
 requires-python = ">=3.12"
 dependencies = [
-    "argcomplete>=3.6.3",
+    "argcomplete>=3.9.3",
     "packaging>=26.3",
     "pygments>=2.21.0",
     "rich>=15.0.0",

@@ -45,7 +45,7 @@ def test_generate_completion_script_custom_executable() -> None:
     """Verify script generation works with custom executable aliases like 'proto'."""
     script = generate_completion_script(Shell.ZSH, executable="proto")
     assert "#compdef proto" in script
-    assert "compdef _python_argcomplete proto" in script
+    assert "__python_argcomplete_zsh_register _python_argcomplete proto" in script
 
 
 def test_completion_subcommand_outputs_script(
