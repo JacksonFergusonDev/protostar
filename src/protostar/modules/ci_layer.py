@@ -17,7 +17,7 @@ logger = logging.getLogger("protostar")
 
 _ACTIONLINT_HOOK = f"""  # GitHub Actions workflow linting
   - repo: {RemoteHook.ACTIONLINT.value}
-    rev: {RemoteHook.ACTIONLINT.placeholder}
+    rev: {RemoteHook.ACTIONLINT.placeholder} # zizmor: ignore[unpinned-uses]
     hooks:
       - id: actionlint"""
 

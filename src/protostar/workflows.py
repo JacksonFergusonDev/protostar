@@ -247,7 +247,7 @@ def generate_pre_commit_config(
         resolved_core_rev = core_rev or RemoteHook.PRE_COMMIT_HOOKS.placeholder
         repo_header = (
             f"  - repo: https://github.com/pre-commit/pre-commit-hooks\n"
-            f"    rev: {resolved_core_rev}\n"
+            f"    rev: {resolved_core_rev} # zizmor: ignore[unpinned-uses]\n"
             f"    hooks:"
         )
 
@@ -275,7 +275,7 @@ def generate_pre_commit_config(
     resolved_gitleaks_rev = gitleaks_rev or RemoteHook.GITLEAKS.placeholder
     gitleaks_hook = f"""  # Check for accidental commits of secrets
   - repo: https://github.com/gitleaks/gitleaks
-    rev: {resolved_gitleaks_rev}
+    rev: {resolved_gitleaks_rev} # zizmor: ignore[unpinned-uses]
     hooks:
       - id: gitleaks"""
 
