@@ -79,6 +79,31 @@ def test_installed_hooks_need_nothing(tmp_path, hooks):
     assert not action.pending
 
 
+def test_prek_config_hooks_satisfy_wanted_hooks(tmp_path, hooks):
+    (tmp_path / ".git" / "config").write_text(
+        "[core]\n"
+        "\trepositoryformatversion = 0\n"
+        "[prek]\n"
+        "\tmanagedHook = pre-commit\n"
+        '\tmanagedHook = "commit-msg"\n'
+        '[hook "prek-managed-pre-commit"]\n'
+        "\tevent = pre-commit\n"
+    )
+    action = plan_hooks(tmp_path, tooling(HookRunner.PREK, "commit-msg"), ())
+    assert action == HookAction()
+    assert not action.pending
+
+    # A missing wanted hook still triggers install.
+    missing = plan_hooks(
+        tmp_path, tooling(HookRunner.PREK, "commit-msg", "pre-push"), ()
+    )
+    assert missing.install is not None
+
+    # Config-based prek hooks do not satisfy pre-commit runner.
+    other = plan_hooks(tmp_path, tooling(HookRunner.PRE_COMMIT), ())
+    assert other.install is not None
+
+
 def test_a_hand_written_hook_is_never_removed_but_is_installed_over(tmp_path, hooks):
     (hooks / "pre-commit").write_text("#!/bin/sh\n./my-checks\n")
     assert plan_hooks(tmp_path, tooling(), ()) == HookAction()
