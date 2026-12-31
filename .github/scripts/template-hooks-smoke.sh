@@ -28,7 +28,7 @@ fi
 
 hook_installed() {
   local hook="$1"
-  [ -f ".git/hooks/$hook" ] || git config --local --get-all prek.managedhook 2>/dev/null | grep -Fxq "$hook"
+  [ -f ".git/hooks/$hook" ] || grep -Fxq "$hook" <<< "$(git config --local --get-all prek.managedhook 2>/dev/null)"
 }
 
 # 1. Verify pre-commit hook was installed by Protostar
