@@ -38,8 +38,8 @@ jobs:
           timed_out=()
           while IFS=$'\t' read -r id name; do
             [ -n "$id" ] || continue
-            if gh api --paginate "repos/$REPO/check-runs/$id/annotations" --jq '.[].message' \
-              | grep -q "exceeded the maximum execution time"; then
+            messages=$(gh api --paginate "repos/$REPO/check-runs/$id/annotations" --jq '.[].message') || continue
+            if grep -q "exceeded the maximum execution time" <<< "$messages"; then
               timed_out+=("$name")
             fi
           done <<< "$unfinished"

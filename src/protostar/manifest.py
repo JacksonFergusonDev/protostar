@@ -475,6 +475,7 @@ class ToolingManifest:
     just_clean_paths: list[str] = field(default_factory=list)
     wants_agents: bool = False
     wants_community: bool = False
+    wants_zizmor: bool = False
     conventional_commits: bool = False
     ide_extensions: set[str | tuple[str, ...]] = field(default_factory=set)
 
@@ -563,6 +564,7 @@ class ToolingManifest:
             "just_clean_paths": list(self.just_clean_paths),
             "wants_agents": self.wants_agents,
             "wants_community": self.wants_community,
+            "wants_zizmor": self.wants_zizmor,
             "conventional_commits": self.conventional_commits,
             "ide_extensions": sorted(
                 (_serialize_extension(ext) for ext in self.ide_extensions),

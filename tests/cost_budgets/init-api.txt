@@ -15,5 +15,5 @@ import:tomlkit
 import:yaml_edit
 parse:jsonc 14
 parse:toml 90
-parse:yaml 8
+parse:yaml 10
 registry:fetch 1

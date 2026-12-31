@@ -68,6 +68,7 @@ classDiagram
         +bool wants_just
         +bool wants_agents
         +bool wants_community
+        +bool wants_zizmor
         +add_pre_commit_hook(payload: str)
         +add_ci_step(step_yaml: str)
         +add_ide_extension(extension_id: str)

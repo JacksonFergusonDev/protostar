@@ -4,7 +4,12 @@ from typing import Any, cast
 
 import pytest
 
-from protostar.documents.pre_commit import SPEC, TARGET, plan_hook_pins
+from protostar.documents.pre_commit import (
+    SPEC,
+    TARGET,
+    allow_tag_pins,
+    plan_hook_pins,
+)
 from protostar.errors import ConfigurationError
 from protostar.merge import MISSING, ConflictReason, MergeLocation
 from protostar.registry import RemoteHook, ResolvedHookRevision
@@ -321,3 +326,57 @@ def test_guarded_pin_keeps_desired_styling_for_other_additions():
     assert repositories[0]["rev"] == "v1.0.0"
     assert list(repositories[1]["hooks"][0]) == ["id", "name", "entry", "language"]
     assert [c.reason for c in result.conflicts] == [ConflictReason.UNSAFE_PIN]
+
+
+# ---- tag pins and zizmor ----
+
+GITLEAKS = RemoteHook.GITLEAKS.value
+IGNORE = " # zizmor: ignore[unpinned-uses]"
+
+
+def pinned(rev, repo=GITLEAKS):
+    return f"repos:\n  - repo: {repo}\n    rev: {rev}\n    hooks:\n      - id: a\n"
+
+
+def owned(rev, repo=GITLEAKS):
+    return decode_yaml_baseline(pinned(rev, repo))
+
+
+@pytest.mark.parametrize("rev", ["v1.0.0", '"v1.0.0"'])
+def test_an_owned_tag_pin_is_marked_once(rev):
+    marked = allow_tag_pins(pinned(rev), owned("v1.0.0"))
+    assert marked == pinned(rev + IGNORE)
+    assert allow_tag_pins(marked, owned("v1.0.0")) == marked
+
+
+@pytest.mark.parametrize(
+    ("content", "baseline"),
+    [
+        pytest.param(pinned("v1.0.0 # mine"), owned("v1.0.0"), id="commented"),
+        pytest.param(pinned("v2.0.0"), owned("v1.0.0"), id="edited"),
+        pytest.param(pinned("v1.0.0"), MISSING, id="unowned"),
+        pytest.param(
+            pinned("v1.0.0", "https://example.com/theirs"),
+            owned("v1.0.0", "https://example.com/theirs"),
+            id="not-a-registry-hook",
+        ),
+        pytest.param(
+            f"repos: [{{repo: '{GITLEAKS}', rev: v1.0.0, hooks: [{{id: a}}]}}]\n",
+            owned("v1.0.0"),
+            id="flow",
+        ),
+        pytest.param("", MISSING, id="empty"),
+    ],
+)
+def test_other_pins_keep_their_text(content, baseline):
+    assert allow_tag_pins(content, baseline) == content
+
+
+def test_marking_keeps_every_other_byte():
+    content = (
+        "# caf\u00e9\r\nrepos:\r\n"
+        f"  - rev: v1.0.0  \r\n    repo: {GITLEAKS}\r\n    hooks: [{{id: a}}]\r\n"
+    )
+    assert allow_tag_pins(content, owned("v1.0.0")) == content.replace(
+        "v1.0.0", "v1.0.0" + IGNORE
+    )

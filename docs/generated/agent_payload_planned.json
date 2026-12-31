@@ -194,7 +194,8 @@
       "wants_community": false,
       "wants_docker": false,
       "wants_just": false,
-      "wants_release": false
+      "wants_release": false,
+      "wants_zizmor": false
     }
   },
   "review": {
@@ -236,7 +237,8 @@
     ],
     "hooks": {
       "install": null,
-      "remove": []
+      "remove": [],
+      "unregister": []
     },
     "initialization_only": [
       [

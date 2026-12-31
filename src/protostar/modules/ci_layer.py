@@ -162,6 +162,7 @@ class ZizmorModule(ToolModule):
     def build(self, manifest: EnvironmentManifest) -> None:
         """Declares the dependency and checks consumed by enabled runners."""
         manifest.dependencies.add_dev("zizmor")
+        manifest.tooling.wants_zizmor = True
         manifest.tooling.just_lint_commands.append("uv run zizmor --offline .")
         manifest.tooling.add_pre_commit_local_hook(
             r"""      - id: zizmor

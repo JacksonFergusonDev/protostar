@@ -14,7 +14,7 @@ from .errors import (
     StaleReviewError,
 )
 from .fs_transaction import TransactionAwareFS
-from .git_hooks import HookAction
+from .git_hooks import GIT_CONFIG, HOOKS_DIR, HookAction, without_registrations
 from .ide import IDEProbe, start_ide_probe
 from .intent import ResolverFootprint
 from .journal import MutationJournal, TransactionState
@@ -308,10 +308,25 @@ class SystemExecutor(Reconciliation):
                 self.fs.remove_file(Path(path))
             except OSError as error:
                 raise FileSystemError("remove git hook", path, error) from error
+        if hooks.unregister:
+            try:
+                # Undecodable bytes, such as a legacy-encoded name, pass through.
+                config = GIT_CONFIG.read_bytes().decode("utf-8", "surrogateescape")
+                self.fs.write_bytes(
+                    GIT_CONFIG,
+                    without_registrations(config).encode("utf-8", "surrogateescape"),
+                )
+            except OSError as error:
+                raise FileSystemError(
+                    "unregister git hooks in", GIT_CONFIG.as_posix(), error
+                ) from error
         task = hooks.install
         if task is None:
             return
         enforce_binary_safelist(task.command)
+        # A repository can lack the directory, which the install then creates.
+        if not HOOKS_DIR.exists():
+            self.journal.record_mutation(HOOKS_DIR)
         for owned in task.owned_files:
             self.journal.record_mutation(Path(owned))
         with self.progress(task.description or f"Running {shlex.join(task.command)}"):

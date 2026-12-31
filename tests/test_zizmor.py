@@ -8,9 +8,12 @@ from pathlib import Path
 import pytest
 
 from protostar.config import UserConfig
+from protostar.documents.pre_commit import allow_tag_pins
+from protostar.executor import SystemExecutor
 from protostar.modules import (
     BootstrapModule,
     CIModule,
+    CommitizenModule,
     JustModule,
     PreCommitModule,
     PrekModule,
@@ -19,6 +22,7 @@ from protostar.modules import (
 )
 from protostar.orchestrator import Orchestrator
 from protostar.preparation import prepare_review
+from protostar.registry import resolve_hook_revisions
 from protostar.yaml_ast import decode_yaml_baseline
 
 
@@ -111,6 +115,36 @@ def test_hook_checks_supported_inputs(path):
     assert not re.search(pattern, "settings.yaml")
 
 
+@pytest.mark.parametrize("enabled", [True, False])
+def test_an_existing_project_gets_its_tag_pins_marked(
+    tmp_path, monkeypatch, mocker, enabled
+):
+    """A merge carries no comments, so a project set up before gets them too."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "demo"\n')
+    path = tmp_path / ".pre-commit-config.yaml"
+    ignore = " # zizmor: ignore[unpinned-uses]"
+    modules: list[BootstrapModule] = [PrekModule(), CommitizenModule()]
+    if enabled:
+        modules.append(ZizmorModule())
+
+    def apply() -> str:
+        config = UserConfig()
+        manifest = Orchestrator(modules, config).plan(check_executables=False)
+        executor = SystemExecutor(
+            manifest, config, hook_revisions=resolve_hook_revisions()
+        )
+        mocker.patch.object(executor.process_runner, "run", return_value="")
+        mocker.patch.object(executor, "_check_ide_extensions")
+        executor.execute()
+        return path.read_text()
+
+    fresh = apply()
+    assert fresh.count(ignore) == (fresh.count("    rev: ") if enabled else 0)
+    path.write_text(fresh.replace(ignore, ""))
+    assert apply() == fresh
+
+
 @pytest.mark.integration
 @pytest.mark.parametrize("python", ["3.13", "3.14"])
 def test_generated_workflows_pass_zizmor(tmp_path, real_tool_env, python):
@@ -152,6 +186,7 @@ def test_generated_workflows_pass_zizmor(tmp_path, real_tool_env, python):
     )
     for hook in RemoteHook:
         hooks = hooks.replace(hook.placeholder, DEFAULT_REVISIONS[hook.value])
+    hooks = allow_tag_pins(hooks, decode_yaml_baseline(hooks))
     (tmp_path / ".pre-commit-config.yaml").write_text(hooks)
     executable = Path(sys.executable).parent / (
         "zizmor.exe" if sys.platform == "win32" else "zizmor"

@@ -26,14 +26,19 @@ if [ -n "${SOURCE_BUILDS:-}" ] && [ -f uv.lock ]; then
   uv run --no-project --directory "$repo_root" python -m scripts.source_builds "$smoke_dir" --template "$template" | tee -a "$SOURCE_BUILDS"
 fi
 
-# 1. Verify pre-commit hook script was installed by Protostar
-test -f .git/hooks/pre-commit || { echo "ERROR: .git/hooks/pre-commit missing"; exit 1; }
+hook_installed() {
+  local hook="$1"
+  [ -f ".git/hooks/$hook" ] || grep -Fxq "$hook" <<< "$(git config --local --get-all prek.managedhook 2>/dev/null)"
+}
+
+# 1. Verify pre-commit hook was installed by Protostar
+hook_installed pre-commit || { echo "ERROR: pre-commit hook missing"; exit 1; }
 
 # Pre-stage all files so hooks have staged content to inspect
 git add .
 
 # 2. Canary test: verify commit-msg hook actively rejects non-conventional commit (when present)
-if [ -f .git/hooks/commit-msg ]; then
+if hook_installed commit-msg; then
   echo "=== Running commit-msg hook canary test ==="
   canary_code=0
   canary_output=$(git commit -m "invalid non-conventional commit message" < /dev/null 2>&1) || canary_code=$?

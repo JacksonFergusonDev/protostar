@@ -64,7 +64,8 @@
     "initialization_only_ide_probe": false,
     "hooks": {
       "install": null,
-      "remove": []
+      "remove": [],
+      "unregister": []
     },
     "missing_tools": [],
     "selections": [],
