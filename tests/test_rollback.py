@@ -237,7 +237,9 @@ def _assert_survived(outcome: Outcome, workspace: Workspace, clean: Workspace) -
     assert "Could not install git hooks" in json.dumps(outcome.payload)
     expected, project = clean.capture()[0], workspace.capture()[0]
     differences = [
-        path for path in expected.changed(project) if not path.startswith(".git/hooks/")
+        path
+        for path in expected.changed(project)
+        if not path.startswith(".git/hooks/") and path != ".git/config"
     ]
     assert not differences, "differs from a clean run:\n" + "\n".join(differences)
 

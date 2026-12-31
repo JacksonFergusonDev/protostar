@@ -568,11 +568,12 @@ def test_plan_raises_on_conflicting_hook_runners(mock_config, mocker):
 
 
 @pytest.mark.parametrize(
-    ("runner", "command"),
-    [(PrekModule, "prek"), (PreCommitModule, "pre-commit")],
+    ("runner", "command", "registry"),
+    # prek 0.6 registers its hooks in git's configuration instead.
+    [(PrekModule, "prek", [".git/config"]), (PreCommitModule, "pre-commit", [])],
 )
 def test_plan_hook_install_owns_hook_types_declared_after_the_runner(
-    tmp_path, monkeypatch, mock_config, mocker, runner, command
+    tmp_path, monkeypatch, mock_config, mocker, runner, command, registry
 ):
     """The hook install owns every script, including types declared by later modules."""
     monkeypatch.chdir(tmp_path)
@@ -588,6 +589,7 @@ def test_plan_hook_install_owns_hook_types_declared_after_the_runner(
     ]
     assert len(installs) == 1
     assert installs[0].owned_files == [
+        *registry,
         ".git/hooks/commit-msg",
         ".git/hooks/pre-commit",
     ]

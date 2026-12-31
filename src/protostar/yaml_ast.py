@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from enum import Enum
@@ -256,6 +256,56 @@ def encode_yaml_baseline(value: dict[str, Value]) -> str:
         raise _invalid() from error
     decode_yaml_baseline(content)
     return content
+
+
+def comment_record_values(
+    content: str,
+    sequence: str,
+    identity: str,
+    field: str,
+    values: Mapping[str, str],
+    comment: str,
+) -> str:
+    """Appends a trailing comment to one field of the records that hold given values.
+
+    A record whose value differs is left alone, and so is a line with anything
+    after the value: a comment already there, or the rest of a flow mapping.
+
+    Args:
+        content: The document's text.
+        sequence: Top-level key of the sequence of records.
+        identity: Field that identifies a record.
+        field: Field whose line takes the comment.
+        values: The value the field must hold, by record identity.
+        comment: The comment, without its ``#``.
+
+    Returns:
+        The text with each comment added and every other byte unchanged.
+    """
+    root = _load(content)[0][0].as_mapping()
+    records = root.get(sequence) if root is not None else None
+    items = records.as_sequence() if records is not None else None
+    if items is None:
+        return content
+    raw = content.encode("utf-8")
+    ends: list[int] = []
+    for item in items.values():
+        record = item.as_mapping()
+        if record is None:
+            continue
+        name, node = record.get(identity), record.get(field)
+        if name is None or node is None or not node.is_scalar():
+            continue
+        if values.get(str(name.to_python())) != node.to_python():
+            continue
+        start, end = node.byte_range()
+        # A node's range can take in the line break after it.
+        end = start + len(raw[start:end].rstrip())
+        if not raw[end:].split(b"\n", 1)[0].strip():
+            ends.append(end)
+    for end in sorted(ends, reverse=True):
+        raw = raw[:end] + b" # " + comment.encode("utf-8") + raw[end:]
+    return raw.decode("utf-8")
 
 
 @dataclass(frozen=True)

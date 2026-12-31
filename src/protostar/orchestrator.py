@@ -229,6 +229,7 @@ class Orchestrator:
                 "just",
                 "agents",
                 "community",
+                "zizmor",
             }:
                 observe("tooling", (f"wants_{mod.config_key}",))
             for key, value in manifest.ide_settings.items():

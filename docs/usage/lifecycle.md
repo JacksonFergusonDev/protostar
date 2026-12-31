@@ -35,7 +35,7 @@ Here the recipe turns Docker on and `just` off. Docker's files are new, and `CON
 
 It runs a command only when the update needs one: `uv add` or `uv lock` when dependencies change, and a git hook install when a hook is missing. It never reruns `init`'s setup, such as `git init`, a template's own tasks, or a reinstall of the environment. A repeat with nothing new writes nothing and runs nothing.
 
-Git hooks live in `.git/hooks`, outside the project's files, so each clone has its own. `sync` keeps this clone's hooks in line with the recipe:
+Git hooks live inside `.git`, outside the project's files, so each clone has its own. pre-commit writes them to `.git/hooks`; prek 0.6 and later registers them in `.git/config` instead. `sync` keeps this clone's hooks in line with the recipe:
 
 - It installs the hook manager's hooks when one is missing, as in a fresh clone or after switching to the production tier.
 - It removes hooks a hook manager generated that can now only fail, after you switch manager or turn hooks off. A hook you wrote yourself is never removed.

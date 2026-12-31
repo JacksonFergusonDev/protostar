@@ -145,7 +145,7 @@ class MarkdownLintModule(ToolModule):
 
         hook_payload = f"""  # Markdown linting
   - repo: {RemoteHook.MARKDOWNLINT.value}
-    rev: {RemoteHook.MARKDOWNLINT.placeholder} # zizmor: ignore[unpinned-uses]
+    rev: {RemoteHook.MARKDOWNLINT.placeholder}
     hooks:
       - id: markdownlint-cli2
         args: ["--fix"]"""
@@ -781,7 +781,7 @@ class CommitizenModule(ToolModule):
         # Python environment — no venv wiring required beyond what pre-commit handles.
         hook_payload = f"""  # Commit message validation
   - repo: {RemoteHook.COMMITIZEN.value}
-    rev: {RemoteHook.COMMITIZEN.placeholder} # zizmor: ignore[unpinned-uses]
+    rev: {RemoteHook.COMMITIZEN.placeholder}
     hooks:
       - id: commitizen
         stages: [commit-msg]"""

@@ -937,8 +937,9 @@ def test_tooling_starts_empty() -> None:
         tooling.wants_just,
         tooling.wants_agents,
         tooling.wants_community,
+        tooling.wants_zizmor,
         tooling.conventional_commits,
-    ) == (False,) * 7
+    ) == (False,) * 8
     assert tooling.to_dict() == {
         "hook_runner": "none",
         "pre_commit_hooks": [],
@@ -955,6 +956,7 @@ def test_tooling_starts_empty() -> None:
         "just_clean_paths": [],
         "wants_agents": False,
         "wants_community": False,
+        "wants_zizmor": False,
         "conventional_commits": False,
         "ide_extensions": [],
     }
@@ -1029,7 +1031,7 @@ def test_tooling_serializes_everything_it_holds() -> None:
     tooling.add_pre_commit_local_hook("- id: l")
     tooling.wants_ci = tooling.wants_release = tooling.wants_docker = True
     tooling.wants_just = tooling.wants_agents = tooling.wants_community = True
-    tooling.conventional_commits = True
+    tooling.wants_zizmor = tooling.conventional_commits = True
     tooling.add_ci_flag(CIFlag.ZENSICAL)
     tooling.add_ci_flag(CIFlag.CODECOV)
     tooling.add_ci_step("- run: x")
@@ -1056,6 +1058,7 @@ def test_tooling_serializes_everything_it_holds() -> None:
         "just_clean_paths": [".cache"],
         "wants_agents": True,
         "wants_community": True,
+        "wants_zizmor": True,
         "conventional_commits": True,
         "ide_extensions": [["a.a", "z.z"], "a.b", ["b.e", "a.f"], "c.d"],
     }

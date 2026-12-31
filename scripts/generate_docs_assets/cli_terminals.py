@@ -20,6 +20,7 @@ from rich.console import Console
 import protostar.cli
 from protostar.manifest import DiagnosticEvent
 from protostar.system import ProcessRunner
+from protostar.yaml_ast import decode_yaml_baseline
 from scripts.generate_docs_assets.common import (
     demo_project,
     run_cli,
@@ -97,6 +98,12 @@ def _stub_subprocess(_runner: ProcessRunner, command: list[str], **_: Any) -> No
     """Stands in for every engine subprocess, creating only what later steps probe."""
     if command[:2] == ["git", "init"]:
         Path(".git").mkdir()
+    elif command == ["uv", "run", "prek", "install"]:
+        hooks = Path(".pre-commit-config.yaml").read_text(encoding="utf-8")
+        types = decode_yaml_baseline(hooks)["default_install_hook_types"]
+        assert isinstance(types, list)
+        registrations = "".join(f'[hook "prek-managed-{kind}"]\n' for kind in types)
+        Path(".git/config").write_text(registrations, encoding="utf-8")
 
 
 def _without(*names: str) -> Callable[[str], str | None]:

@@ -215,6 +215,13 @@ def render_review(
         ui.console.print(
             Text(f"{msg} the git hook {path}: its hook manager is no longer set up.")
         )
+    for kind in review.hooks.unregister:
+        msg = "Removed" if applied else "Will remove"
+        ui.console.print(
+            Text(
+                f"{msg} prek's {kind} hook from .git/config: prek is no longer set up."
+            )
+        )
     if review.initialization_only or review.initialization_only_ide_probe:
         ui.console.print(
             Text("Setup that only init does, like git init, doesn't run again.", "dim")

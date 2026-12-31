@@ -659,6 +659,11 @@ def review_schema() -> dict[str, Any]:
                             "Generated hooks that will be removed, as POSIX paths.",
                             strings,
                         ),
+                        "unregister": described(
+                            "Hook types prek registered in `.git/config` that "
+                            "will be removed from it.",
+                            strings,
+                        ),
                     }
                 ),
             ),

@@ -9,7 +9,7 @@ from typing import cast
 from packaging.version import InvalidVersion, Version
 
 from ..merge import ConflictReason, MergeConflict, MergeLocation, MergePolicy, Value
-from ..registry import ResolvedHookRevision
+from ..registry import RemoteHook, ResolvedHookRevision
 from ..sync_state import HookPinState, PinProvenance
 from ..workflows import HookRunner
 from ..yaml_ast import (
@@ -17,6 +17,7 @@ from ..yaml_ast import (
     KeyedSequence,
     YamlDocumentSpec,
     YamlGuard,
+    comment_record_values,
     decode_yaml_baseline,
     validate_yaml_baseline,
 )
@@ -46,6 +47,10 @@ SPEC = YamlDocumentSpec(
     policy=MergePolicy(complete=True),
 )
 
+
+_TAG_PIN = "zizmor: ignore[unpinned-uses]"
+_BARE_PIN = re.compile(r"^[^#\n]*\brev\b[^#\n]*$", re.MULTILINE)
+"""A revision's line with no comment on it."""
 
 _DOCUMENT_FILES = re.compile(r"<% FILES (\S+) %>")
 
@@ -173,6 +178,38 @@ class HookPinPlan:
             *(pin for pin in self.previous if pin.path not in self.sources),
             *pins.values(),
         )
+
+
+def allow_tag_pins(content: str, baseline: Value) -> str:
+    """Marks the tag pins Protostar owns as accepted, for zizmor's audit.
+
+    zizmor 1.34 reports every hook repository pinned to a tag, and the hook
+    registry pins tags. The comment sits on the text a reconciliation emitted
+    rather than in the generated configuration, because a merge carries values
+    and not comments: an existing project would never receive it.
+
+    Args:
+        content: Configuration text the reconciliation emitted.
+        baseline: Owned baseline that reconciliation recorded.
+
+    Returns:
+        The text with each owned pin marked. A repository Protostar doesn't own,
+        a revision edited since, and a line with a comment keep their text.
+    """
+    # Once every pin is marked, a run has nothing to parse the file for.
+    if not _BARE_PIN.search(content):
+        return content
+    managed = {hook.value for hook in RemoteHook}
+    owned = {
+        name: revision
+        for repo in _repos(baseline)
+        if isinstance(name := repo.get("repo"), str)
+        and name in managed
+        and isinstance(revision := repo.get("rev"), str)
+    }
+    if not owned:
+        return content
+    return comment_record_values(content, "repos", "repo", "rev", owned, _TAG_PIN)
 
 
 def plan_hook_pins(

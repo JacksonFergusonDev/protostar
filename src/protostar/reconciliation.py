@@ -357,7 +357,13 @@ class Reconciliation:
             located.record.path if located.record else None,
         )
         result = self._reconcile_document(
-            located, plan.desired, FilePolicy.YAML, guard=lambda *_: plan.guard
+            located,
+            plan.desired,
+            FilePolicy.YAML,
+            guard=lambda *_: plan.guard,
+            annotate=pre_commit.allow_tag_pins
+            if self.manifest.tooling.wants_zizmor
+            else None,
         )
         self.candidate_state = replace(
             self.candidate_state,
@@ -831,6 +837,7 @@ class Reconciliation:
         *,
         indent: str = "  ",
         guard: YamlGuardPolicy | None = None,
+        annotate: Callable[[str, Value], str] | None = None,
     ) -> StructuredReconciliation:
         """Applies a YAML or JSONC document through the transaction and candidate state.
 
@@ -840,6 +847,7 @@ class Reconciliation:
             policy: ``FilePolicy.YAML`` or ``FilePolicy.JSONC``.
             indent: Indentation unit for JSONC edits when none can be inferred.
             guard: The YAML document's policy for holding user-owned content.
+            annotate: Adds comments to the emitted text, given the owned baseline.
 
         Returns:
             The applied reconciliation.
@@ -896,6 +904,10 @@ class Reconciliation:
                     default_indent=indent,
                     resolutions=self.resolutions,
                     proposing=proposing,
+                )
+            if annotate is not None:
+                result = replace(
+                    result, content=annotate(result.content, result.baseline)
                 )
             self._report(
                 result.conflicts, result.resolved, result.proposals, result.preserved

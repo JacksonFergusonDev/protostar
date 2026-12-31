@@ -93,6 +93,8 @@ Checks contribute commands to runner files only when the recipe enables those ru
 
 For example, `zizmor = true` adds a development dependency and contributes a check to each enabled runner. If none of those runners is enabled, nothing runs it until you enable one or run `uv run zizmor .` yourself.
 
+zizmor also reports hook repositories pinned to a tag rather than a commit. Protostar pins the ones it manages to release tags, so while zizmor is on it marks those lines in `.pre-commit-config.yaml` with `# zizmor: ignore[unpinned-uses]`. Hook repositories you added, and pins you changed or commented yourself, are left as they are and still reported.
+
 ## Template Variables
 
 A template's custom variables, every `<% NAME %>` placeholder that isn't built in, get their values when you set up the project, and the recipe records them:

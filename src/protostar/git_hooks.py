@@ -12,6 +12,7 @@ them to run.
 Planning only reads ``.git/hooks`` and ``.git/config``; it never runs git.
 """
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -35,6 +36,12 @@ _MARKERS = {
 
 _HEADER_BYTES = 512
 
+_SECTION = re.compile(r"\s*\[")
+_PREK_SECTION = re.compile(r"\s*\[prek\]\s*$", re.IGNORECASE)
+_MANAGED_HOOK = re.compile(r"\s*managedHook\s*=", re.IGNORECASE)
+_REGISTRATION = re.compile(r'\s*\[(?i:hook)\s+"prek-managed-([^"]+)"\]')
+"""The section by which git runs a hook prek registered, naming its type."""
+
 
 def install_task(tooling: ToolingManifest) -> SystemTask:
     """Returns the command that installs every hook the tooling wants.
@@ -43,6 +50,10 @@ def install_task(tooling: ToolingManifest) -> SystemTask:
         tooling: The planned tooling, whose hook runner is set.
     """
     runner = tooling.hook_runner
+    owned = [(HOOKS_DIR / kind).as_posix() for kind in sorted(wanted_hooks(tooling))]
+    if runner is HookRunner.PREK:
+        # Which of the two prek writes depends on its version and git's.
+        owned.insert(0, GIT_CONFIG.as_posix())
     return SystemTask(
         ["uv", "run", runner.value, "install"],
         # `uv run` first builds the project environment when a fresh clone has
@@ -50,9 +61,7 @@ def install_task(tooling: ToolingManifest) -> SystemTask:
         timeout=600,
         description=f"Installing {runner.value} git hooks",
         # Every hook type is known only once all modules build, so each is owned.
-        owned_files=[
-            (HOOKS_DIR / kind).as_posix() for kind in sorted(wanted_hooks(tooling))
-        ],
+        owned_files=owned,
     )
 
 
@@ -79,21 +88,24 @@ class HookAction:
     Attributes:
         install: The command that installs the wanted hooks, when one is missing.
         remove: Generated hooks to delete, as POSIX paths from the project root.
+        unregister: Hook types whose prek registration leaves ``.git/config``.
     """
 
     install: SystemTask | None = None
     remove: tuple[str, ...] = ()
+    unregister: tuple[str, ...] = ()
 
     @property
     def pending(self) -> bool:
         """Returns whether any hook changes."""
-        return self.install is not None or bool(self.remove)
+        return self.install is not None or bool(self.remove or self.unregister)
 
     def to_dict(self) -> dict[str, Any]:
-        """Serializes the action with sorted POSIX paths."""
+        """Serializes the action with sorted POSIX paths and hook types."""
         return {
             "install": list(self.install.command) if self.install else None,
             "remove": sorted(self.remove),
+            "unregister": sorted(self.unregister),
         }
 
 
@@ -116,28 +128,51 @@ def generator(hook: Path) -> HookRunner | None:
     )
 
 
-def _config_hooks(config_path: Path) -> frozenset[str]:
-    """Returns hook types registered by ``prek`` 0.6+ in ``.git/config``."""
+def registered_hooks(config: str) -> frozenset[str]:
+    """Returns the hook types prek registered in a repository's git configuration.
+
+    Args:
+        config: The text of ``.git/config``.
+    """
+    return frozenset(
+        match[1] for line in config.split("\n") if (match := _REGISTRATION.match(line))
+    )
+
+
+def without_registrations(config: str) -> str:
+    """Removes every hook prek registered from a repository's git configuration.
+
+    This is what ``prek uninstall`` does, for a project that no longer installs
+    prek. Every other line keeps its exact text.
+
+    Args:
+        config: The text of ``.git/config``.
+    """
+    kept: list[str] = []
+    # Where the open ``[prek]`` header sits in ``kept``, to drop it once empty.
+    header: int | None = None
+    registration = False
+    for line in config.splitlines(keepends=True):
+        if _SECTION.match(line):
+            if header is not None and header == len(kept) - 1:
+                kept.pop()
+            registration = _REGISTRATION.match(line) is not None
+            header = len(kept) if _PREK_SECTION.match(line) else None
+        elif header is not None and _MANAGED_HOOK.match(line):
+            continue
+        if not registration:
+            kept.append(line)
+    if header is not None and header == len(kept) - 1:
+        kept.pop()
+    return "".join(kept)
+
+
+def _read_config(root: Path) -> str:
+    """Returns the text of ``.git/config``, or nothing when it can't be read."""
     try:
-        text = config_path.read_text(encoding="utf-8", errors="replace")
+        return (root / GIT_CONFIG).read_bytes().decode("utf-8", "replace")
     except OSError:
-        return frozenset()
-    installed: set[str] = set()
-    in_prek_section = False
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith(("#", ";")):
-            continue
-        if line.startswith("[") and line.endswith("]"):
-            in_prek_section = line[1:-1].strip().lower() == "prek"
-            continue
-        if in_prek_section and "=" in line:
-            key, _, value = line.partition("=")
-            if key.strip().lower() == "managedhook":
-                hook = value.strip().strip('"')
-                if hook:
-                    installed.add(hook)
-    return frozenset(installed)
+        return ""
 
 
 def plan_hooks(
@@ -157,29 +192,33 @@ def plan_hooks(
     Returns:
         The hooks to install and remove.
     """
-    hooks = root / HOOKS_DIR
-    if not hooks.is_dir():
+    if not (root / ".git").is_dir():
         return NO_HOOK_ACTION
+    hooks = root / HOOKS_DIR
     wanted = wanted_hooks(tooling)
     runner = tooling.hook_runner
     generated = {
         entry.name: made_by
-        for entry in hooks.iterdir()
+        # git needs no hooks directory, and neither does a registered hook.
+        for entry in (hooks.iterdir() if hooks.is_dir() else ())
         if entry.is_file() and (made_by := generator(entry)) is not None
     }
-    config_prek = (
-        _config_hooks(root / GIT_CONFIG) if runner is HookRunner.PREK else frozenset()
-    )
+    registered = registered_hooks(_read_config(root))
     has_configuration = bool(set(configured) & configurations())
     remove = tuple(
         (HOOKS_DIR / name).as_posix()
         for name, made_by in sorted(generated.items())
         if _stale(made_by, runner, has_configuration)
     )
-    missing = any(
-        generated.get(kind) is not runner and kind not in config_prek for kind in wanted
+    stale = _stale(HookRunner.PREK, runner, has_configuration)
+    installed = {kind for kind, made_by in generated.items() if made_by is runner}
+    if runner is HookRunner.PREK:
+        installed |= registered
+    return HookAction(
+        install_task(tooling) if wanted - installed else None,
+        remove,
+        tuple(sorted(registered)) if stale else (),
     )
-    return HookAction(install_task(tooling) if missing else None, remove)
 
 
 def _stale(made_by: HookRunner, runner: HookRunner, has_configuration: bool) -> bool:
