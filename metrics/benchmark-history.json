@@ -5726,5 +5726,184 @@
         "status": "steady"
       }
     }
+  },
+  {
+    "commit": "d6bd01c63a5303d60b07957f75db1b0474274a80",
+    "baseline": "0fbed26e9a38ad7e4b32ca8168f17a4d94ea9a31",
+    "date": "2027-01-01T11:28:23+00:00",
+    "run_id": "53131475547",
+    "os": "ubuntu-latest",
+    "python": "3.14.4",
+    "runs": 10,
+    "scenarios": {
+      "diff": {
+        "commands": 0.0,
+        "cpu": 286.78,
+        "protostar": 318.773,
+        "wall": 318.773,
+        "change": {
+          "ratio": 1.0199,
+          "low": 1.0174,
+          "high": 1.0229
+        },
+        "status": "steady"
+      },
+      "editor": {
+        "commands": 0.0,
+        "cpu": 695.071,
+        "protostar": 877.956,
+        "wall": 877.956,
+        "change": {
+          "ratio": 0.9949,
+          "low": 0.9549,
+          "high": 1.0019
+        },
+        "status": "steady"
+      },
+      "help-init": {
+        "commands": 0.0,
+        "cpu": 108.425,
+        "protostar": 128.128,
+        "wall": 128.128,
+        "change": {
+          "ratio": 1.0,
+          "low": 0.999,
+          "high": 1.005
+        },
+        "status": "steady"
+      },
+      "init-api": {
+        "commands": 334.781,
+        "cpu": 287.741,
+        "protostar": 325.441,
+        "wall": 662.327,
+        "change": {
+          "ratio": 1.04,
+          "low": 1.0351,
+          "high": 1.0508
+        },
+        "status": "steady"
+      },
+      "init-astro": {
+        "commands": 1625.434,
+        "cpu": 197.451,
+        "protostar": 240.77,
+        "wall": 1871.095,
+        "change": {
+          "ratio": 1.0008,
+          "low": 0.9961,
+          "high": 1.0072
+        },
+        "status": "steady"
+      },
+      "init-cli": {
+        "commands": 510.086,
+        "cpu": 377.662,
+        "protostar": 422.25,
+        "wall": 932.904,
+        "change": {
+          "ratio": 1.0317,
+          "low": 1.0296,
+          "high": 1.0354
+        },
+        "status": "steady"
+      },
+      "init-dry-run": {
+        "commands": 0.0,
+        "cpu": 244.922,
+        "protostar": 277.103,
+        "wall": 277.103,
+        "change": {
+          "ratio": 1.0494,
+          "low": 1.0432,
+          "high": 1.0522
+        },
+        "status": "steady"
+      },
+      "init-lib": {
+        "commands": 499.056,
+        "cpu": 381.274,
+        "protostar": 426.688,
+        "wall": 926.557,
+        "change": {
+          "ratio": 1.0332,
+          "low": 1.0257,
+          "high": 1.0377
+        },
+        "status": "steady"
+      },
+      "init-ml": {
+        "commands": 1760.997,
+        "cpu": 205.468,
+        "protostar": 252.777,
+        "wall": 2013.889,
+        "change": {
+          "ratio": 1.0037,
+          "low": 0.9949,
+          "high": 1.0063
+        },
+        "status": "steady"
+      },
+      "status": {
+        "commands": 0.0,
+        "cpu": 285.545,
+        "protostar": 316.384,
+        "wall": 316.384,
+        "change": {
+          "ratio": 1.0238,
+          "low": 1.0187,
+          "high": 1.0273
+        },
+        "status": "steady"
+      },
+      "status-human": {
+        "commands": 0.0,
+        "cpu": 287.38,
+        "protostar": 318.521,
+        "wall": 318.521,
+        "change": {
+          "ratio": 1.0221,
+          "low": 1.0189,
+          "high": 1.0266
+        },
+        "status": "steady"
+      },
+      "sync": {
+        "commands": 0.0,
+        "cpu": 291.056,
+        "protostar": 322.11,
+        "wall": 322.11,
+        "change": {
+          "ratio": 1.0181,
+          "low": 1.014,
+          "high": 1.0228
+        },
+        "status": "steady"
+      },
+      "sync-check": {
+        "commands": 0.0,
+        "cpu": 286.75,
+        "protostar": 318.012,
+        "wall": 318.012,
+        "change": {
+          "ratio": 1.0191,
+          "low": 1.0181,
+          "high": 1.0231
+        },
+        "status": "steady"
+      },
+      "version": {
+        "commands": 0.0,
+        "cpu": 100.216,
+        "protostar": 120.332,
+        "wall": 120.332,
+        "change": {
+          "ratio": 0.9994,
+          "low": 0.9847,
+          "high": 1.0039
+        },
+        "status": "steady"
+      }
+    }
   }
 ]
